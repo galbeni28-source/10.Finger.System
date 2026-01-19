@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro-Typing Academy 14</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg: #f0f2f5; --card: #ffffff; --accent: #6c5ce7; --dark: #1e272e; --f1: #ff4757; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); margin: 0; display: flex; flex-direction: column; align-items: center; }
+        .nav { display: flex; gap: 5px; margin-top: 20px; width: 95%; max-width: 1100px; }
+        .tab-btn { padding: 15px 30px; border: none; border-radius: 15px 15px 0 0; cursor: pointer; font-weight: bold; background: #dfe6e9; transition: 0.3s; }
+        .tab-btn.active { background: var(--card); color: var(--accent); }
+        .main-container { width: 95%; max-width: 1100px; background: var(--card); padding: 30px; border-radius: 0 0 25px 25px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); min-height: 600px; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .display-window { background: var(--dark); border-radius: 20px; padding: 30px; text-align: left; border: 4px solid #000; margin-bottom: 20px; }
+        #target-text { font-size: 22px; color: #7f8c8d; font-family: 'Courier New', monospace; margin-bottom: 20px; line-height: 1.5; white-space: pre-wrap; height: 180px; overflow-y: auto; }
+        #user-input-field { width: 100%; font-size: 22px; color: #ffffff; background: transparent; border: none; border-top: 1px solid #444; padding-top: 15px; font-family: 'Courier New', monospace; outline: none; resize: none; height: 100px; }
+        #learn-char-display { font-size: 150px; color: var(--accent); font-weight: 900; margin: 20px 0; text-align: center; }
+        .controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; background: #f8f9fa; padding: 15px; border-radius: 15px; margin-bottom: 20px; }
+        select, input, .btn { padding: 10px; border-radius: 8px; border: 2px solid #ddd; font-weight: bold; cursor: pointer; }
+        .btn-reset { background: var(--f1); color: white; border: none; text-transform: uppercase; }
+        .keyboard { background: var(--dark); padding: 15px; border-radius: 15px; display: inline-block; box-shadow: 0 8px 0 #000; }
+        .row { display: flex; justify-content: center; gap: 5px; margin-bottom: 5px; }
+        .key { width: 45px; height: 45px; background: white; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: bold; border-bottom: 3px solid #bdc3c7; font-size: 14px; color: #333; }
+        .key.active { background: #ffa502 !important; transform: translateY(2px); border-bottom: none; }
+        .key.space { width: 300px; }
+        .stats { display: flex; justify-content: space-around; margin-top: 20px; font-size: 20px; font-weight: bold; color: var(--accent); background: #f8f9fa; padding: 12px; border-radius: 15px; }
+        .res-correct { color: #2ecc71; }
+        .res-wrong { color: #e74c3c; text-decoration: underline; background: rgba(231, 76, 60, 0.2); }
+    </style>
+</head>
+<body>
+
+<div class="nav">
+    <button class="tab-btn active" id="nav-training" onclick="switchTab(event, 'training')"></button>
+    <button class="tab-btn" id="nav-learning" onclick="switchTab(event, 'learning')"></button>
+</div>
+
+<div class="main-container">
+    <div id="training" class="tab-content active">
+        <div class="controls">
+            <select id="langSelect" onchange="updateUILanguage(); resetGame();"></select>
+            <select id="charCountSelect" onchange="resetGame()"></select>
+            <select id="modeSelect" onchange="resetGame()"></select>
+            <span id="label-min"><input type="number" id="timeLimit" value="5" min="1" max="30" style="width:50px"> min</span>
+            <button class="btn btn-reset" id="btn-reset" onclick="resetGame()"></button>
+        </div>
+        <div class="display-window">
+            <div id="target-text"></div>
+            <textarea id="user-input-field" spellcheck="false"></textarea>
+        </div>
+        <div style="text-align: center;"><div class="keyboard" id="kb-area"></div></div>
+        <div class="stats">
+            <span id="stat-time"></span>
+            <span id="stat-speed"></span>
+            <span id="stat-errors"></span>
+        </div>
+    </div>
+    <div id="learning" class="tab-content">
+        <div style="text-align: center; padding: 20px;">
+            <h3 id="learn-title"></h3>
+            <div id="learn-char-display">-</div>
+            <p id="learn-progress-text"></p>
+            <button class="btn" id="btn-learn-reset" onclick="startLearnMode()">Reset</button>
+        </div>
+        <div style="text-align: center;"><div class="keyboard" id="kb-area-learn"></div></div>
+    </div>
+</div>
+
+<script>
+const DATA = {
+    hu: { name: "Magyar", charLabel: "Karakter", ui: { navT: "Gyakorlás ⌨️", navL: "Tanulás 🖐️", modeA: "Javítás engedélyezve", modeS: "Javítás NEM engedélyezve", reset: "ÚJ SZÖVEG ↺", time: "Idő", speed: "Sebesség", errors: "Hibák", learnT: "Betű gyakorlás", progress: "Haladás", space: "SZÓKÖZ" }, layout: [["0","1","2","3","4","5","6","7","8","9","Ö"],["Q","W","E","R","T","Z","U","I","O","P","Ő","Ú"],["A","S","D","F","G","H","J","K","L","É","Á","Ű"],["Í","Y","X","C","V","B","N","M",",",".","-"]], sentences: ["A gyakorlat teszi a mestert.", "Az alma nem esik messze a fájától.", "Tíz ujjal gyorsabb az írás.", "A magyar nyelv csodálatos.", "Budapest a Duna gyöngyszeme.", "Szeretek programozni és tanulni."], learnChars: "ASDFJKLÉÁŰŐÚÍÖ" },
+    de: { name: "Deutsch", charLabel: "Zeichen", ui: { navT: "Training ⌨️", navL: "Lernen 🖐️", modeA: "Korrektur erlaubt", modeS: "Korrektur NICHT erlaubt", reset: "NEUER TEXT ↺", time: "Zeit", speed: "Tempo", errors: "Fehler", learnT: "Tasten lernen", progress: "Fortschritt", space: "LEERTASTE" }, layout: [["1","2","3","4","5","6","7","8","9","0","ß"],["Q","W","E","R","T","Z","U","I","O","P","Ü"],["A","S","D","F","G","H","J","K","L","Ö","Ä"],["Y","X","C","V","B","N","M",",",".","-"]], sentences: ["Übung macht den Meister.", "Sonne scheint hell am Himmel.", "Zehn Finger tippen sehr schnell.", "Lernen macht wirklich Freude."], learnChars: "ASDFJKLÖÄÜß" },
+    en: { name: "English", charLabel: "Characters", ui: { navT: "Training ⌨️", navL: "Learn 🖐️", modeA: "Correction allowed", modeS: "Correction NOT allowed", reset: "NEW TEXT ↺", time: "Time", speed: "Speed", errors: "Errors", learnT: "Key Practice", progress: "Progress", space: "SPACE" }, layout: [["1","2","3","4","5","6","7","8","9","0"],["Q","W","E","R","T","Y","U","I","O","P"],["A","S","D","F","G","H","J","K","L"],["Z","X","C","V","B","N","M",",","."]], sentences: ["Practice makes perfect.", "The quick brown fox jumps.", "Ten fingers are faster than two.", "Keep coding and learning."], learnChars: "ASDFJKLQWERTY" },
+    fr: { name: "Français", charLabel: "Caractères", ui: { navT: "Entraînement ⌨️", navL: "Apprendre 🖐️", modeA: "Correction autorisée", modeS: "Correction NON autorisée", reset: "NOUVEAU ↺", time: "Temps", speed: "Vitesse", errors: "Erreurs", learnT: "Lettres", progress: "Progrès", space: "ESPACE" }, layout: [["1","2","3","4","5","6","7","8","9","0"],["A","Z","E","R","T","Y","U","I","O","P"],["Q","S","D","F","G","H","J","K","L","M"],["W","X","C","V","B","N",",",".",";"]], sentences: ["La vie est belle à Paris.", "Dix doigts pour écrire vite."], learnChars: "AZERTYQSDFG" },
+    es: { name: "Español", charLabel: "Caracteres", ui: { navT: "Práctica ⌨️", navL: "Aprender 🖐️", modeA: "Corrección permitida", modeS: "Corrección NO permitida", reset: "NUEVO ↺", time: "Tiempo", speed: "Velocidad", errors: "Errores", learnT: "Teclas", progress: "Progreso", space: "ESPACIO" }, layout: [["1","2","3","4","5","6","7","8","9","0"],["Q","W","E","R","T","Y","U","I","O","P"],["A","S","D","F","G","H","J","K","L","Ñ"],["Z","X","C","V","B","N","M",",","."]], sentences: ["La práctica hace al maestro.", "El sol brilla en España."], learnChars: "ASDFJKLÑ" },
+    ru: { name: "Русский", charLabel: "Знаков", ui: { navT: "Тренинг ⌨️", navL: "Учить 🖐️", modeA: "Правка разрешена", modeS: "Правка ЗАПРЕЩЕНА", reset: "ТЕКСТ ↺", time: "Время", speed: "Скорость", errors: "Ошибки", learnT: "Буквы", progress: "Прогресс", space: "ПРОБЕЛ" }, layout: [["1","2","3","4","5","6","7","8","9","0"],["Й","Ц","У","К","Е","Н","Г","Ш","Щ","З","Х","Ъ"],["Ф","Ы","В","А","П","Р","О","Л","Д","Ж","Э"],["Я","Ч","С","М","И","Т","Ь","Б","Ю","."]], sentences: ["Практика ведет к успеху.", "Печатать очень весело."], learnChars: "ФЫВАОЛДЖЭ" },
+    it: { name: "Italiano", charLabel: "Caratteri", ui: { navT: "Pratica ⌨️", navL: "Impara 🖐️", modeA: "Correzione consentita", modeS: "Correzione NON consentita", reset: "NUOVO ↺", time: "Tempo", speed: "Velocità", errors: "Errori", learnT: "Lettere", progress: "Progresso", space: "SPAZIO" }, layout: [["1","2","3","4","5","6","7","8","9","0"],["Q","W","E","R","T","Y","U","I","O","P"],["A","S","D","F","G","H","J","K","L"],["Z","X","C","V","B","N","M",",","."]], sentences: ["La pratica rende perfetti."], learnChars: "ASDFJKL" },
+    sk: { name: "Slovenčina", charLabel: "Znakov", ui: { navT: "Tréning ⌨️", navL: "Učiť sa 🖐️", modeA: "Oprava povolená", modeS: "Oprava NEPOVOLENÁ", reset: "NOVÝ ↺", time: "Čas", speed: "Rýchlosť", errors: "Chyby", learnT: "Písmená", progress: "Pokrok", space: "MEDZERNÍK" }, layout: [["1","2","3","4","5","6","7","8","9","0"],["Q","W","E","R","T","Z","U","I","O","P"],["A","S","D","F","G","H","J","K","L"],["Y","X","C","V","B","N","M",",","."]], sentences: ["Cvičenie robí majstra."], learnChars: "ASDFJKL" },
+    sv: { name: "Svenska", charLabel: "Tecken", ui: { navT: "Träning ⌨️", navL: "Lär dig 🖐️", modeA: "Rättning tillåten", modeS: "Rättning INTE tillåten", reset: "NY ↺", time: "Tid", speed: "Fart", errors: "Fel", learnT: "Träning", progress: "Framsteg", space: "MELLANSLAG" }, layout: [["1","2","3","4","5","6","7","8","9","0"],["Q","W","E","R","T","Y","U","I","O","P","Å"],["A","S","D","F","G","H","J","K","L","Ö","Ä"],["Z","X","C","V","B","N","M",",","."]], sentences: ["Övning ger färdighet."], learnChars: "ASDFJKLÖÄÅ" },
+    pt: { name: "Português", charLabel: "Caracteres", ui: { navT: "Treino ⌨️", navL: "Aprender 🖐️", modeA: "Correção permitida", modeS: "Correção NÃO permitida", reset: "NOVO ↺", time: "Tempo", speed: "Velocidade", errors: "Erros", learnT: "Letras", progress: "Progresso", space: "ESPAÇO" }, layout: [["1","2","3","4","5","6","7","8","9","0"],["Q","W","E","R","T","Y","U","I","O","P"],["A","S","D","F","G","H","J","K","L","Ç"],["Z","X","C","V","B","N","M",",","."]], sentences: ["A prática leva à perfeição."], learnChars: "ASDFJKLÇ" },
+    nl: { name: "Nederlands", charLabel: "Tekens", ui: { navT: "Training ⌨️", navL: "Leren 🖐️", modeA: "Correctie toegestaan", modeS: "Correctie NIET toegestaan", reset: "NIEUW ↺", time: "Tijd", speed: "Snelheid", errors: "Fouten", learnT: "Letters", progress: "Voortgang", space: "SPATIE" }, layout: [["1","2","3","4","5","6","7","8","9","0"],["Q","W","E","R","T","Y","U","I","O","P"],["A","S","D","F","G","H","J","K","L"],["Z","X","C","V","B","N","M",",","."]], sentences: ["Oefening baart kunst."], learnChars: "ASDFJKL" },
+    da: { name: "Dansk", charLabel: "Tegn", ui: { navT: "Træning ⌨️", navL: "Lær 🖐️", modeA: "Rettelse tilladt", modeS: "Rettelse IKKE tilladt", reset: "NY ↺", time: "Tid", speed: "Fart", errors: "Fejl", learnT: "Bogstaver", progress: "Fremskridt", space: "MELLEMRUM" }, layout: [["1","2","3","4","5","6","7","8","9","0"],["Q","W","E","R","T","Y","U","I","O","P","Å"],["A","S","D","F","G","H","J","K","L","Æ","Ø"],["Z","X","C","V","B","N","M",",","."]], sentences: ["Øvelse gør mester."], learnChars: "ASDFJKLÆØÅ" },
+    no: { name: "Norsk", charLabel: "Tegn", ui: { navT: "Trening ⌨️", navL: "Lær 🖐️", modeA: "Retting tillatt", modeS: "Retting IKKE tillatt", reset: "NY ↺", time: "Tid", speed: "Fart", errors: "Feil", learnT: "Taster", progress: "Framgang", space: "MELLOMROM" }, layout: [["1","2","3","4","5","6","7","8","9","0"],["Q","W","E","R","T","Y","U","I","O","P","Å"],["A","S","D","F","G","H","J","K","L","Ø","Æ"],["Z","X","C","V","B","N","M",",","."]], sentences: ["Øvelse gjør mester."], learnChars: "ASDFJKLØÆÅ" },
+    fi: { name: "Suomi", charLabel: "Merkkiä", ui: { navT: "Harjoitus ⌨️", navL: "Opi 🖐️", modeA: "Korjaus sallittu", modeS: "Korjaus EI sallittu", reset: "UUSI ↺", time: "Aika", speed: "Nopeus", errors: "Virheet", learnT: "Kirjaimet", progress: "Edistyminen", space: "VÄLILYÖNTI" }, layout: [["1","2","3","4","5","6","7","8","9","0"],["Q","W","E","R","T","Y","U","I","O","P","Å"],["A","S","D","F","G","H","J","K","L","Ö","Ä"],["Z","X","C","V","B","N","M",",","."]], sentences: ["Harjoitus tekee mestarin."], learnChars: "ASDFJKLÖÄÅ" }
+};
+
+let currentTxt = "", start = null, timer = null, mode = 'training', learnChar = "", learnScore = 0;
+const inputField = document.getElementById('user-input-field');
+
+function updateUILanguage() {
+    const lang = document.getElementById('langSelect').value;
+    const lData = DATA[lang];
+    const ui = lData.ui;
+    
+    document.getElementById('nav-training').innerText = ui.navT;
+    document.getElementById('nav-learning').innerText = ui.navL;
+    document.getElementById('btn-reset').innerText = ui.reset;
+    document.getElementById('stat-time').innerHTML = `⏳ ${ui.time}: <span id="timer">05:00</span>`;
+    document.getElementById('stat-speed').innerHTML = `🚀 ${ui.speed}: <span id="wpm">0</span> WPM`;
+    document.getElementById('stat-errors').innerHTML = `❌ ${ui.errors}: <span id="errors">0</span>`;
+    document.getElementById('learn-title').innerText = ui.learnT;
+    document.getElementById('learn-progress-text').innerHTML = `${ui.progress}: <span id="learn-count">0</span>/20`;
+
+    // MODE SELECT: Korrektur erlaubt / NICHT erlaubt
+    document.getElementById('modeSelect').innerHTML = `
+        <option value="allow">${ui.modeA}</option>
+        <option value="strict">${ui.modeS}</option>
+    `;
+
+    // CHAR SELECT: Bis 2000 mit Label (z.B. "2000 Karakter")
+    const cSelect = document.getElementById('charCountSelect');
+    const oldVal = cSelect.value || 100;
+    cSelect.innerHTML = "";
+    for(let i=100; i<=2000; i+=100) {
+        cSelect.innerHTML += `<option value="${i}">${i} ${lData.charLabel}</option>`;
+    }
+    cSelect.value = oldVal;
+}
+
+function switchTab(evt, name) {
+    mode = name;
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(name).classList.add('active');
+    evt.currentTarget.classList.add('active');
+    if(name === 'training') resetGame();
+    if(name === 'learning') startLearnMode();
+}
+
+function resetGame() {
+    clearInterval(timer); start = null;
+    document.getElementById('errors').innerText = "0";
+    document.getElementById('wpm').innerText = "0";
+    inputField.value = ""; inputField.disabled = false;
+    const m = document.getElementById('timeLimit').value;
+    document.getElementById('timer').innerText = `${m.padStart(2,'0')}:00`;
+    const lang = document.getElementById('langSelect').value;
+    const len = parseInt(document.getElementById('charCountSelect').value);
+    currentTxt = generateText(lang, len);
+    document.getElementById('target-text').innerText = currentTxt;
+    renderKB('kb-area', lang);
+    inputField.focus();
+}
+
+function generateText(lang, len) {
+    let res = "";
+    let sents = DATA[lang].sentences;
+    while(res.length < len) res += sents[Math.floor(Math.random()*sents.length)] + " ";
+    return res.substring(0, len).trim();
+}
+
+function renderKB(areaId, lang) {
+    const area = document.getElementById(areaId); area.innerHTML = "";
+    DATA[lang].layout.forEach(row => {
+        const rDiv = document.createElement('div'); rDiv.className = "row";
+        row.forEach(k => { rDiv.innerHTML += `<div class="key" id="${areaId}-${k}">${k}</div>`; });
+        area.appendChild(rDiv);
+    });
+    const spaceText = DATA[lang].ui.space || "SPACE";
+    area.innerHTML += `<div class="row"><div class="key space" id="${areaId}-SPACE">${spaceText}</div></div>`;
+}
+
+function startLearnMode() {
+    learnScore = 0;
+    const lang = document.getElementById('langSelect').value;
+    renderKB('kb-area-learn', lang);
+    nextLearnChar();
+}
+
+function nextLearnChar() {
+    const lang = document.getElementById('langSelect').value;
+    const chars = DATA[lang].learnChars;
+    learnChar = chars[Math.floor(Math.random()*chars.length)];
+    document.getElementById('learn-char-display').innerText = learnChar;
+    document.getElementById('learn-count').innerText = learnScore;
+    highlightKey(learnChar);
+}
+
+function highlightKey(char) {
+    document.querySelectorAll('.key').forEach(k => k.classList.remove('active'));
+    const id = char === " " ? "SPACE" : char.toUpperCase();
+    const area = mode === 'training' ? 'kb-area' : 'kb-area-learn';
+    const el = document.getElementById(`${area}-${id}`);
+    if(el) el.classList.add('active');
+}
+
+inputField.addEventListener('keydown', (e) => {
+    if(document.getElementById('modeSelect').value === 'strict' && (e.key === "Backspace" || e.key.includes("Arrow"))) {
+        e.preventDefault(); return;
+    }
+    if(!start && e.key.length === 1) { start = new Date(); runTimer(); }
+});
+
+inputField.addEventListener('input', () => {
+    const typed = inputField.value;
+    if(start) document.getElementById('wpm').innerText = Math.round((typed.length/5)/((new Date()-start)/60000)) || 0;
+    if(typed.length >= currentTxt.length) finishGame();
+    highlightKey(currentTxt[inputField.selectionStart] || "");
+});
+
+window.addEventListener('keypress', (e) => {
+    if(mode === 'learning') {
+        if(e.key.toUpperCase() === learnChar.toUpperCase()) {
+            learnScore++;
+            if(learnScore >= 20) { 
+                alert("Szuper! / OK!"); 
+                startLearnMode(); 
+            } else nextLearnChar();
+        }
+    }
+});
+
+function finishGame() {
+    clearInterval(timer); inputField.disabled = true;
+    let errs = 0, html = "";
+    const typed = inputField.value;
+    for(let i=0; i<currentTxt.length; i++) {
+        if(typed[i] === currentTxt[i]) html += `<span class="res-correct">${currentTxt[i]}</span>`;
+        else { html += `<span class="res-wrong">${currentTxt[i] || " "}</span>`; errs++; }
+    }
+    document.getElementById('target-text').innerHTML = html;
+    document.getElementById('errors').innerText = errs;
+}
+
+function runTimer() {
+    let sLeft = document.getElementById('timeLimit').value * 60;
+    timer = setInterval(() => {
+        sLeft--;
+        document.getElementById('timer').innerText = `${Math.floor(sLeft/60).toString().padStart(2,'0')}:${(sLeft%60).toString().padStart(2,'0')}`;
+        if(sLeft <= 0) finishGame();
+    }, 1000);
+}
+
+const lS = document.getElementById('langSelect');
+Object.keys(DATA).forEach(l => lS.innerHTML += `<option value="${l}">${DATA[l].name}</option>`);
+
+updateUILanguage();
+resetGame();
+</script>
+</body>
+</html>
